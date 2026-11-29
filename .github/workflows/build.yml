@@ -1,0 +1,55 @@
+name: Build Windows installer
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write   # needed to attach the installer to a GitHub Release on tags
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+
+      - name: Build installer (NSIS .exe)
+        run: npm run dist
+        env:
+          # Optional code signing – set these repository secrets to get a signed installer.
+          # Without them the installer is unsigned (Windows SmartScreen will warn).
+          CSC_LINK: ${{ secrets.WIN_CSC_LINK }}
+          CSC_KEY_PASSWORD: ${{ secrets.WIN_CSC_KEY_PASSWORD }}
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Thathamma-Windows-Installer
+          path: release/*.exe
+          if-no-files-found: error
+
+      - name: Smoke test – unpacked app starts and stays alive on Windows
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath "release\win-unpacked\Thathamma.exe" -PassThru
+          Start-Sleep -Seconds 15
+          if ($p.HasExited) { Write-Error "Thathamma exited early with code $($p.ExitCode)"; exit 1 }
+          Write-Host "Thathamma is running (PID $($p.Id))."
+          Stop-Process -Id $p.Id -Force
+
+      - name: Publish release asset (tags only)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: release/*.exe
