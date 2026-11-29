@@ -1,0 +1,29 @@
+appId: com.thathamma.app
+productName: Thathamma
+copyright: Thathamma
+directories:
+  output: release
+  buildResources: build
+files:
+  - dist-electron/**
+  - "!dist-electron/**/__tests__/**"
+  - dist/renderer/**
+  - resources/**
+  - package.json
+asar: true
+win:
+  target:
+    - target: nsis
+      arch: [x64]
+  icon: build/icon.png
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: Thathamma
+  runAfterFinish: true
+artifactName: Thathamma-Setup-${version}.${ext}
+# Code signing: electron-builder picks up CSC_LINK / CSC_KEY_PASSWORD from the
+# environment automatically (see README). Without them the installer is unsigned.
